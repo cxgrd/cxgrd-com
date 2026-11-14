@@ -32,10 +32,20 @@ function renderRichText(text: string) {
 
 const releases = [
   {
-    version: "v1.1.1",
-    date: "October 10, 2026",
+    version: "v1.1.3",
+    date: "November 14, 2026",
     badge: "latest",
     badgeColor: "emerald",
+    changes: [
+      { type: "fixed", text: "walkDir catch block which returned success even after scanning 0 files" },
+      { type: "improved", text: "Error handling in FileScanner" },
+    ],
+  },
+  {
+    version: "v1.1.1",
+    date: "October 10, 2026",
+    badge: null,
+    badgeColor: null,
     changes: [
       { type: "fixed", text: "Modified openBrowser method to check url protocols" },
       { type: "improved", text: "Dependencies updated" },
