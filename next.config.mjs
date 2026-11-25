@@ -13,6 +13,9 @@ const withMDX = createMDX({
 const nextConfig = {
   pageExtensions: ['js', 'jsx', 'ts', 'tsx', 'md', 'mdx'],
   trailingSlash: false,
+  experimental: {
+    agentUpgrade: 'security',
+  },
   async redirects() {
     return []
   },
