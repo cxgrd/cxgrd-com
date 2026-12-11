@@ -40,28 +40,28 @@ const commandFlow = [
     summary: "Crawls the repo and builds dependency + symbol graphs.",
     output: "Creates and updates .cg/ graph memory.",
     image: "/example-scan.png",
-    alt: "CXGRD scan CLI output showing dependency graph and repository scan results",
+    alt: "cxgrd scan CLI output showing dependency graph and repository scan results",
   },
   {
     command: "input",
     summary: "Analyzes a planned change and computes blast radius.",
     output: "Returns impacted files and architectural dependencies.",
     image: "/example-input.png",
-    alt: "CXGRD input CLI output showing impacted files and blast radius analysis",
+    alt: "cxgrd input CLI output showing impacted files and blast radius analysis",
   },
   {
     command: "prompt",
     summary: "Builds an architecture-aware prompt for your AI assistant.",
     output: "Produces enriched prompt context for safer code generation.",
     image: "/example-prompt.png",
-    alt: "CXGRD prompt CLI output showing architecture-aware prompt generation",
+    alt: "cxgrd prompt CLI output showing architecture-aware prompt generation",
   },
   {
     command: "check",
     summary: "Verifies implementation quality with compiler-backed checks.",
     output: "Flags structural issues before merge or commit.",
     image: "/example-check.png",
-    alt: "CXGRD check CLI output showing compiler-backed verification results",
+    alt: "cxgrd check CLI output showing compiler-backed verification results",
   },
 ];
 
@@ -248,7 +248,7 @@ export default function HomeClient() {
               <div className="space-y-2 flex-1 flex justify-center">
                 <Image
                   src="/example-flow.png"
-                  alt="cursor/claude code: session → editor → local machine vs cxgrd: PR → merge gate → whole org"
+                  alt="Typical cxgrd flow: scan → input"
                   width={350}
                   height={190}
                   className="h-auto w-full rounded-xl"
@@ -274,26 +274,33 @@ export default function HomeClient() {
         </section>
 
         <section id="watch-demo" className="mt-38 sm:mt-36">
-          <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">See it in action</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Watch it catch all 14</h2>
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            See CXGRD in action with this quick walkthrough.
+            One prompt, one change. cxgrd maps the blast radius before the agent writes a line, 
+            then verifies the result before it merges.
           </p>
           <div className="mt-8 flex justify-center">
             <iframe
               className="aspect-video w-full max-w-4xl rounded-xl border border-white/10"
               src="https://www.youtube-nocookie.com/embed/eL8mkYsATFA?autoplay=1&mute=1&loop=1&playlist=eL8mkYsATFA&rel=0&playsinline=1"
               allow="autoplay; encrypted-media"
-              title="CXGRD demo video"
+              title="cxgrd demo video"
             />
           </div>
         </section>
 
-        <section id="not-another" className="mt-28 sm:mt-36 flex flex-col items-center gap-10 md:flex-row">
+        <p className="mx-auto mt-20 max-w-2xl text-center text-base text-slate-300">
+          That's the local loop. But agents get guarded in the editor, and the damage
+          lands at the merge. That's where cxgrd enforces it.
+        </p>
+
+        <section id="not-another" className="mt-24 sm:mt-36 flex flex-col items-center gap-10 md:flex-row">
           <div className="mb-8">
-            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Not another agent guardrail</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Guardrails guard the editor.</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">cxgrd guards the merge</h2>
             <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base">
               Cursor, Claude Code and other tools guard what the AI does in your editor — permissions, hooks,
-              rules, one session at a time. CXGRD guards what actually merges — dependency-graph-aware, enforced 
+              rules, one session at a time. cxgrd guards what actually merges — dependency-graph-aware, enforced 
               org-wide, regardless of which tool or person wrote the code.
             </p>
           </div>
@@ -310,7 +317,7 @@ export default function HomeClient() {
 
         <section id="how-it-works" className="mt-28 sm:mt-36">
           <div className="mb-8">
-            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">How CXGRD works</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">How cxgrd works</h2>
             <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base">
               A command-first flow that fits naturally into modern AI-assisted coding loops.
             </p>
@@ -342,7 +349,7 @@ export default function HomeClient() {
           <div className="mb-8">
             <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Why teams are interested</h2>
             <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              AI coding tools are fast, but they are often stateless and context-limited. CXGRD adds architectural
+              AI coding tools are fast, but they are often stateless and context-limited. cxgrd adds architectural
               memory and dependency-aware safety checks so velocity does not come at the cost of production stability.
             </p>
           </div>

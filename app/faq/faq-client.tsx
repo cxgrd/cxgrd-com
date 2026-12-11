@@ -24,7 +24,7 @@ const faqItems = [
   {
     question: "What's the difference between the Free, Pro, and Team plans?",
     answer:
-      'Free covers core blast radius scanning for individual developers. Pro adds deterministic prompt generation and expanded scan limits. Team adds GitHub App integration, CI enforcement, merge policies, audit logs, and a team dashboard for organizations enforcing rules across multiple repos.'
+      'Free covers core blast radius scanning for individual developers. Pro adds deterministic prompt generation and unlimited audits. Team adds GitHub App integration, CI enforcement, merge policies, audit logs, and a team dashboard for organizations enforcing rules across multiple repos.'
   },
   {
     question: 'Does CXGRD analyze my entire codebase or just the current diff?',

@@ -7,14 +7,7 @@ import { useState } from "react";
 // Replace with your actual Dodo Payments product/checkout URL
 const DODO_PRO_CHECKOUT_URL = "https://checkout.dodopayments.com/buy/pdt_0Ng6EAXoE8ybCQmeyWYtB";
 
-import type { Metadata } from 'next';
 import { SolutionsNav } from "@/components/solutionNav";
-
-export const metadata: Metadata = {
-  title: 'Pricing — CXGRD',
-  description: 'Choose the right plan for your needs. All plans include core features, with optional add-ons for advanced functionality.',
-};
-
 
 const pricingTiers = [
   {
@@ -23,7 +16,7 @@ const pricingTiers = [
     price: "$0",
     period: "forever",
     features: [
-      "50 audits per month",
+      { text: "50 audits per month" , hint: "1 audit = 1 command run (scan, input or check)"},
       "Local dependency graph (AST)",
       "Blast radius analysis",
       "Compiler-backed checks",
@@ -205,15 +198,42 @@ export default function PricingClient() {
               </button>
 
               <div className="space-y-3">
-                {tier.features.map((feature) => (
-                  <div key={feature} className="flex items-start gap-3">
-                    <span className="mt-1 h-1.5 w-1.5 flex-none rounded-full bg-blue-300"></span>
-                    <span className="text-sm text-slate-300">{feature}</span>
-                  </div>
-                ))}
+                {tier.features.map((feature) => {
+                  const text = typeof feature === "string" ? feature : feature.text;
+                  const hint = typeof feature === "string" ? null : feature.hint;
+                  return (
+                    <div key={text} className="flex items-start gap-3">
+                      <span className="mt-1 h-1.5 w-1.5 flex-none rounded-full bg-blue-300"></span>
+                      <div>
+                        <span className="text-sm text-slate-300">{text}</span>
+                        {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </article>
           ))}
+        </section>
+
+        <section className="mt-20 overflow-hidden rounded-2xl border border-blue-200/20 p-8 text-center sm:p-10">
+          <div className="mx-auto max-w-3xl text-left">
+            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-2xl">
+              What counts as an audit?
+            </h2>
+
+            <p className="mt-4 text-pretty text-base leading-relaxed text-slate-300 sm:text-lg">
+              Every time you run cxgrd scan, input, prompt or check,
+              that&apos;s one audit.
+            </p>
+
+            <div className="mt-6 rounded-xl border border-white/10 bg-slate-950/50 px-5 py-4">
+              <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
+                Run all three once and you&apos;ve used{" "}
+                <span className="font-semibold text-blue-200">3 of your 50 monthly audits</span>.
+              </p>
+            </div>
+          </div>
         </section>
 
         <section className="mt-20 rounded-2xl border border-white/10 bg-slate-950/40 p-12 text-center">
