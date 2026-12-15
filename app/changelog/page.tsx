@@ -32,10 +32,21 @@ function renderRichText(text: string) {
 
 const releases = [
   {
-    version: "v1.1.3",
-    date: "November 14, 2026",
+    version: "v1.1.7",
+    date: "December 15, 2026",
     badge: "latest",
     badgeColor: "emerald",
+    changes: [
+      { type: "new", text: "Added cli options base, head and changed for check command" },
+      { type: "new", text: "Added merge base detection" },
+      { type: "improved", text: "updated CI changed-file and git ref handling" },
+    ],
+  },
+  {
+    version: "v1.1.3",
+    date: "November 14, 2026",
+    badge: null,
+    badgeColor: null,
     changes: [
       { type: "fixed", text: "walkDir catch block which returned success even after scanning 0 files" },
       { type: "improved", text: "Error handling in FileScanner" },
