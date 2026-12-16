@@ -32,10 +32,19 @@ function renderRichText(text: string) {
 
 const releases = [
   {
-    version: "v1.1.7",
-    date: "December 15, 2026",
+    version: "v1.1.8",
+    date: "December 16, 2026",
     badge: "latest",
     badgeColor: "emerald",
+    changes: [
+      { type: "new", text: "Added json schemas for check, scan and input" },
+    ],
+  },
+  {
+    version: "v1.1.7",
+    date: "December 15, 2026",
+    badge: null,
+    badgeColor: null,
     changes: [
       { type: "new", text: "Added cli options base, head and changed for check command" },
       { type: "new", text: "Added merge base detection" },
