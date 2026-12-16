@@ -32,7 +32,7 @@ function renderRichText(text: string) {
 
 const releases = [
   {
-    version: "v1.1.8",
+    version: "v1.1.9",
     date: "December 16, 2026",
     badge: "latest",
     badgeColor: "emerald",
