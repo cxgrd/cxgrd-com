@@ -32,10 +32,19 @@ function renderRichText(text: string) {
 
 const releases = [
   {
-    version: "v1.1.9",
-    date: "December 16, 2026",
+    version: "v1.2.0",
+    date: "December 18, 2026",
     badge: "latest",
     badgeColor: "emerald",
+    changes: [
+      { type: "fixed", text: "Made postCiCheckResult an awaited request with timeout and idempotency" },
+    ],
+  },
+  {
+    version: "v1.1.9",
+    date: "December 16, 2026",
+    badge: null,
+    badgeColor: null,
     changes: [
       { type: "new", text: "Added json schemas for check, scan and input" },
     ],
