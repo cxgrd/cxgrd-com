@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthToken } from '@/lib/auth-token';
-import { ensureAuthSchema, getTeamMember, getTeamById } from '@/lib/auth-db';
+import { ensureAuthSchema, getTeamMember } from '@/lib/auth-db';
 import { ensureMergePolicyTable, getMergePolicy, getInstallationByRepo } from '@/lib/merge-policy-db';
 import { postCommitStatus } from '@/lib/github-app';
 import { insertAuditEvent } from '@/lib/auth-db';
@@ -46,26 +46,71 @@ export async function POST(
 
     const body = await request.json() as {
       repoId?: string;
+      repoOwner?: string;
+      repoName?: string;
+      repoFullName?: string;
       gitRef?: string;
-      changedFiles : string[];
-      blastRadius: number,
-      impactedFiles: ImpactedFile[],
-      riskLevel: "critical" | "high" | "medium" | "low"
+      changedFiles?: string[];
+      blastRadius?: number;
+      impactedFiles?: ImpactedFile[];
+      riskLevel?: 'critical' | 'high' | 'medium' | 'low';
       passed?: boolean;
       issueCount?: number;
       errorCount?: number;
       summary?: string;
-      // Optional — if provided we use it to post a GitHub commit status
-      installationId?: number;
-      repoFullName?: string;   // e.g. " name/cxgrd-cli "
-      repoOwner?: string;
-      repoName?: string;
     };
 
     if (!body.gitRef) return NextResponse.json({ error: 'gitRef is required' }, { status: 400 });
     if (!body.repoId) return NextResponse.json({ error: 'repoId is required' }, { status: 400 });
+    const repoFullName = `${body.repoOwner ?? ''}/${body.repoName ?? ''}`;
+    if (!body.repoOwner || !body.repoName || (body.repoFullName && body.repoFullName !== repoFullName)) {
+      return NextResponse.json(
+        { error: 'repoOwner and repoName are required to post a GitHub status' },
+        { status: 400 },
+      );
+    }
+    const idempotencyKey = request.headers.get('x-cxgrd-idempotency-key');
+    if (!idempotencyKey || !/^[0-9a-f-]{36}$/i.test(idempotencyKey)) {
+      return NextResponse.json({ error: 'A valid idempotency key is required' }, { status: 400 });
+    }
 
-    // Log to audit trail
+    const installation = await getInstallationByRepo(repoFullName, teamId);
+    if (!installation) {
+      return NextResponse.json(
+        { error: `No GitHub App installation for ${repoFullName} is linked to this team` },
+        { status: 409 },
+      );
+    }
+
+    const policy = await getMergePolicy(teamId, repoFullName);
+    const blastRadiusBlocked =
+      policy !== null &&
+      body.blastRadius !== undefined &&
+      body.blastRadius > policy.maxBlastRadius;
+    const riskBlocked =
+      policy !== null &&
+      body.riskLevel !== undefined &&
+      policy.blockOnRisk.includes(body.riskLevel);
+    const blocked = !body.passed || blastRadiusBlocked || riskBlocked;
+    const policyReason = blastRadiusBlocked
+      ? `Blast radius ${body.blastRadius} exceeds limit of ${policy.maxBlastRadius}`
+      : riskBlocked
+        ? `Risk level '${body.riskLevel}' is blocked by team policy`
+        : '';
+    const description = blocked
+      ? policyReason || (body.summary ?? 'cxgrd check failed')
+      : body.summary ?? 'cxgrd check passed';
+
+    await postCommitStatus({
+      owner: body.repoOwner,
+      repo: body.repoName,
+      sha: body.gitRef,
+      installationId: installation.installationId,
+      state: blocked ? 'failure' : 'success',
+      description: description.slice(0, 140),
+      targetUrl: 'https://www.cxgrd.com/dashboard',
+    });
+
     await insertAuditEvent({
       teamId,
       accountId: claims.sub,
@@ -74,53 +119,20 @@ export async function POST(
       eventType: 'check',
       repoId: body.repoId,
       gitRef: body.gitRef,
-      passed: body.passed ?? false,
+      passed: !blocked,
+      riskLevel: body.riskLevel,
+      blastRadius: body.blastRadius,
       summary: body.summary ?? '',
       metadata: { issueCount: body.issueCount, errorCount: body.errorCount, ci: true },
+      idempotencyKey,
     });
 
-    const repoFullName = body.repoFullName ?? `${body.repoOwner}/${body.repoName}`;
-    const installation = repoFullName ? await getInstallationByRepo(repoFullName) : null;
-    const installationId = body.installationId ?? installation?.installationId;
-
-    // Post GitHub commit status if we have enough info
-    if (installationId && body.repoOwner && body.repoName) {
-      // Also check merge policy for policy-level block
-      let policyBlocked = false;
-      let policyReason  = '';
-
-      if (body.repoFullName) {
-        const policy = await getMergePolicy(teamId, body.repoFullName);
-        if (policy && body.issueCount !== undefined) {
-          policyBlocked = (body.errorCount ?? 0) > 0 && !body.passed;
-          policyReason  = policyBlocked ? `${body.errorCount} error(s) detected by cxgrd` : '';
-        }
-      }
-
-      const blocked = !body.passed || policyBlocked;
-      const description = blocked
-        ? policyReason || (body.summary ?? 'cxgrd check failed')
-        : body.summary ?? 'cxgrd check passed';
-
-      await postCommitStatus({
-        owner:          body.repoOwner,
-        repo:           body.repoName,
-        sha:            body.gitRef,
-        installationId: installationId,
-        state:          blocked ? 'failure' : 'success',
-        description:    description.slice(0, 140),
-        targetUrl:      'https://www.cxgrd.com/dashboard',
-      });
-
-      return NextResponse.json({
-        ok: true,
-        result: blocked ? 'blocked' : 'passed',
-        githubStatusPosted: true,
-      });
-    }
-
-    // No GitHub info — just log and return
-    return NextResponse.json({ ok: true, result: body.passed ? 'passed' : 'failed', githubStatusPosted: false });
+    return NextResponse.json({
+      ok: true,
+      result: blocked ? 'blocked' : 'passed',
+      ...(blocked && policyReason ? { reason: policyReason } : {}),
+      githubStatusPosted: true,
+    });
   } catch (err) {
     console.error('POST /api/teams/[teamId]/ci-check error:', err);
     return NextResponse.json({ error: 'CI check failed' }, { status: 500 });

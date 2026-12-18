@@ -279,9 +279,17 @@ export async function ensureAuthSchema(): Promise<void> {
       passed boolean,
       summary text,
       metadata jsonb,
+      idempotency_key text,
       created_at timestamptz not null default now()
     );
   `);
+  await dbQuery(
+    `alter table team_audit_log add column if not exists idempotency_key text;`,
+  );
+  await dbQuery(
+    `create unique index if not exists team_audit_log_idempotency_idx
+     on team_audit_log (team_id, idempotency_key);`,
+  );
   // Dashboard feed: latest events for a team
   await dbQuery(
     `create index if not exists team_audit_log_team_time_idx on team_audit_log (team_id, created_at desc);`,
@@ -793,17 +801,20 @@ export async function insertAuditEvent(input: {
   passed?: boolean;
   summary?: string;
   metadata?: Record<string, unknown>;
+  idempotencyKey?: string;
 }): Promise<void> {
   await dbQuery(
     `insert into team_audit_log
        (team_id, account_id, actor_email, actor_role, event_type, repo_id, git_ref,
-        risk_level, blast_radius, passed, summary, metadata)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)`,
+        risk_level, blast_radius, passed, summary, metadata, idempotency_key)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13)
+     on conflict (team_id, idempotency_key) do nothing`,
     [
       input.teamId, input.accountId, input.actorEmail, input.actorRole,
       input.eventType, input.repoId ?? null, input.gitRef ?? null,
       input.riskLevel ?? null, input.blastRadius ?? null, input.passed ?? null,
       input.summary ?? null, JSON.stringify(input.metadata ?? {}),
+      input.idempotencyKey ?? null,
     ],
   );
 

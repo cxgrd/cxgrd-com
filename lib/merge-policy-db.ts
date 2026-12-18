@@ -161,11 +161,16 @@ export async function upsertInstallation(input: {
   );
 }
 
-export async function getInstallationByRepo(repoFullName: string): Promise<{ installationId: number; teamId: string | null } | null> {
+export async function getInstallationByRepo(
+  repoFullName: string,
+  teamId?: string,
+): Promise<{ installationId: number; teamId: string | null } | null> {
   const result = await dbQuery<{ installation_id: number; team_id: string | null }>(
     `select installation_id, team_id from github_installations
-     where $1 = any(repo_full_names) limit 1`,
-    [repoFullName],
+     where $1 = any(repo_full_names)
+       and ($2::uuid is null or team_id = $2::uuid)
+     limit 1`,
+    [repoFullName, teamId ?? null],
   );
   const row = result.rows[0];
   return row ? { installationId: Number(row.installation_id), teamId: row.team_id } : null;
