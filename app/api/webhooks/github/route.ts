@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyWebhookSignature, postCommitStatus } from '@/lib/github-app';
 import { ensureAuthSchema } from '@/lib/auth-db';
-import { ensureMergePolicyTable, getMergePolicyByRepo, upsertInstallation, ensureInstallationsTable } from '@/lib/merge-policy-db';
+import {
+  ensureInstallationsTable,
+  ensureMergePolicyTable,
+  getInstallationTeamId,
+  getMergePolicy,
+  upsertInstallation,
+} from '@/lib/merge-policy-db';
 import { dbQuery } from '@/lib/db';
 
 interface InstallationPayload {
@@ -102,9 +108,14 @@ export async function POST(request: NextRequest) {
   try {
     await ensureAuthSchema();
     await ensureMergePolicyTable();
+    await ensureInstallationsTable();
 
-    // 5. Look up policy for this repo
-    const policy = await getMergePolicyByRepo(repoFullName);
+    // 5. Resolve policy through this GitHub installation's team association.
+    const teamId = await getInstallationTeamId(installationId);
+    if (!teamId) {
+      console.warn(`[webhook] No team linked to installation ${installationId}`);
+    }
+    const policy = teamId ? await getMergePolicy(teamId, repoFullName) : null;
 
     if (!policy) {
       // No policy configured — pass the PR
