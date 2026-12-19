@@ -107,20 +107,6 @@ export async function getMergePolicy(
   return result.rows[0] ? mapPolicy(result.rows[0]) : null;
 }
 
-// Used by the webhook — looks up policy by repo name alone
-// since the webhook doesn't carry a team_id directly
-export async function getMergePolicyByRepo(
-  repoFullName: string,
-): Promise<MergePolicy | null> {
-  const result = await dbQuery<MergePolicyRow>(
-    `select * from merge_policies
-     where repo_full_name = $1 and enabled = true
-     limit 1`,
-    [repoFullName],
-  );
-  return result.rows[0] ? mapPolicy(result.rows[0]) : null;
-}
-
 export async function listMergePolicies(teamId: string): Promise<MergePolicy[]> {
   const result = await dbQuery<MergePolicyRow>(
     `select * from merge_policies where team_id = $1 order by created_at desc`,
@@ -159,6 +145,14 @@ export async function upsertInstallation(input: {
          updated_at      = now()`,
     [input.installationId, input.accountLogin, input.accountType, `{${input.repoFullNames.join(',')}}`],
   );
+}
+
+export async function getInstallationTeamId(installationId: number): Promise<string | null> {
+  const result = await dbQuery<{ team_id: string | null }>(
+    `select team_id from github_installations where installation_id = $1`,
+    [installationId],
+  );
+  return result.rows[0]?.team_id ?? null;
 }
 
 export async function getInstallationByRepo(
