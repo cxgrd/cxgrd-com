@@ -12,14 +12,26 @@ export async function POST(request: NextRequest) {
   try {
     await ensureAuthSchema();
 
-    const body = await request.json().catch(() => ({})) as { sessionId?: string };
-    const sessionId = body.sessionId;
+    const body = await request.json().catch(() => ({})) as {
+      sessionId?: string;
+      verificationCode?: string;
+      pollToken?: string;
+    };
+    const { sessionId, verificationCode, pollToken } = body;
 
-    if (!sessionId || typeof sessionId !== 'string') {
-      return NextResponse.json({ error: "Missing sessionId" }, { status: 400 });
+    if (
+      typeof sessionId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) ||
+      typeof verificationCode !== 'string' ||
+      !/^[A-HJ-NP-Z2-9]{10}$/.test(verificationCode) ||
+      typeof pollToken !== 'string' ||
+      pollToken.length < 32 ||
+      pollToken.length > 128
+    ) {
+      return NextResponse.json({ error: "Invalid CLI session credentials" }, { status: 400 });
     }
 
-    await ensurePendingCliAuthSession(sessionId);
+    await ensurePendingCliAuthSession({ sessionId, verificationCode, pollToken });
 
     return NextResponse.json({ sessionId, status: 'pending' });
   } catch (error) {

@@ -9,6 +9,7 @@ export function AuthClientContent() {
   const sessionId = searchParams.get("session");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [verificationCode, setVerificationCode] = useState("");
 
   useEffect(() => {
     if (!sessionId) {
@@ -22,21 +23,24 @@ export function AuthClientContent() {
     setError(null);
 
     try {
-      // Step 1: register the session as pending on the server
-      const res = await fetch('/api/auth/cli/initiate', {
+      const res = await fetch('/api/auth/cli/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId, verificationCode }),
       });
 
       if (!res.ok) {
-        throw new Error('Failed to initiate session');
+        throw new Error('The code is invalid or expired. Check your CLI and try again.');
       }
 
-      // Step 2: redirect to GitHub OAuth via the correct API route
-      window.location.href = `/api/auth/github/start?intent=cli&sessionId=${encodeURIComponent(sessionId)}`;
+      const data = await res.json() as { authorizationUrl?: string };
+      if (!data.authorizationUrl) {
+        throw new Error('Could not start GitHub sign-in. Please try again.');
+      }
+
+      window.location.href = data.authorizationUrl;
     } catch (err) {
-      setError('Something went wrong. Please try again.');
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setIsLoading(false);
     }
   };
@@ -54,7 +58,26 @@ export function AuthClientContent() {
       <h1 className="text-center text-2xl font-semibold text-white">Sign in to CXGRD</h1>
 
       <p className="mt-4 text-center text-sm text-slate-400">
-        Authenticate with GitHub to unlock Pro features and access advanced analysis.
+        Confirm the code shown in your CLI before signing in to authorize that device.
+      </p>
+
+      <label htmlFor="cli-verification-code" className="mt-6 block text-sm text-slate-300">
+        CLI verification code
+      </label>
+      <input
+        id="cli-verification-code"
+        autoComplete="one-time-code"
+        autoCapitalize="characters"
+        maxLength={10}
+        value={verificationCode}
+        onChange={(event) =>
+          setVerificationCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, ''))
+        }
+        className="mt-2 w-full rounded-lg border border-white/15 bg-slate-950 px-4 py-3 text-center font-mono tracking-[0.3em] text-white"
+        aria-describedby="cli-verification-help"
+      />
+      <p id="cli-verification-help" className="mt-2 text-xs text-slate-500">
+        Enter the 10-character code printed by <code>cxgrd auth login</code>.
       </p>
 
       {error && (
@@ -65,7 +88,7 @@ export function AuthClientContent() {
 
       <button
         onClick={handleGitHubAuth}
-        disabled={isLoading || !sessionId}
+        disabled={isLoading || !sessionId || verificationCode.length !== 10}
         className="mt-6 w-full rounded-xl bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition-all duration-300 hover:shadow-lg hover:shadow-white/20 disabled:cursor-not-allowed disabled:opacity-60 flex items-center justify-center gap-2"
       >
         {isLoading ? (
@@ -84,16 +107,15 @@ export function AuthClientContent() {
       </button>
 
       <p className="mt-6 text-center text-xs text-slate-500">
-        You'll be asked to authorize CXGRD to access your GitHub account for authentication only.
+        You will authorize CXGRD to access your GitHub account for authentication only.
       </p>
 
       <div className="mt-8 space-y-3 rounded-xl border border-blue-500/20 bg-blue-500/10 p-4">
         <p className="text-xs font-semibold text-blue-200">What happens next:</p>
         <ol className="space-y-2 text-xs text-slate-300">
-          <li>1. You'll authorize CXGRD via GitHub OAuth</li>
-          <li>2. Your session will be securely stored</li>
-          <li>3. Return to your CLI — it picks up automatically</li>
-          <li>4. Pro features are now unlocked</li>
+          <li>1. Enter the code printed by your CLI</li>
+          <li>2. Authorize CXGRD via GitHub</li>
+          <li>3. Return to your CLI — sign-in completes automatically</li>
         </ol>
       </div>
 

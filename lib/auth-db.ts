@@ -1,4 +1,4 @@
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { dbQuery } from './db';
 import { normalizePlan, type SubscriptionPlan } from './plans';
 import type { OrgRole } from './auth-token';
@@ -200,10 +200,21 @@ export async function ensureAuthSchema(): Promise<void> {
       email text,
       plan text check (plan in ('free', 'pro', 'team')),
       error text,
+      verification_code_hash text,
+      poll_token_hash text,
+      verification_attempts int not null default 0,
+      browser_verified_at timestamptz,
       created_at timestamptz not null default now(),
       updated_at timestamptz not null default now(),
       expires_at timestamptz not null default (now() + ${PENDING_SESSION_TTL})
     );
+  `);
+  await dbQuery(`
+    alter table cli_auth_sessions
+      add column if not exists verification_code_hash text,
+      add column if not exists poll_token_hash text,
+      add column if not exists verification_attempts int not null default 0,
+      add column if not exists browser_verified_at timestamptz;
   `);
 
   await dbQuery(
@@ -502,26 +513,70 @@ export async function upsertIndividualAccount(input: {
 
 // ─── CLI auth sessions ────────────────────────────────────────────────────────
 
-export async function getCliAuthSession(sessionId: string): Promise<CliAuthSession | null> {
+function hashCliAuthSecret(secret: string): string {
+  return createHash('sha256').update(secret).digest('hex');
+}
+
+export async function getCliAuthSession(
+  sessionId: string,
+  pollToken: string,
+): Promise<CliAuthSession | null> {
   const result = await dbQuery<SessionRow>(
     `select session_id, status, token, email, plan, error, expires_at
-     from cli_auth_sessions where session_id = $1 limit 1`,
-    [sessionId],
+     from cli_auth_sessions
+     where session_id = $1 and poll_token_hash = $2
+     limit 1`,
+    [sessionId, hashCliAuthSecret(pollToken)],
   );
   if (!result.rows[0]) return null;
   return mapSession(result.rows[0]);
 }
 
-export async function ensurePendingCliAuthSession(sessionId: string): Promise<CliAuthSession> {
-  await dbQuery(
-    `insert into cli_auth_sessions (session_id, status, expires_at, updated_at)
-     values ($1, 'pending', now() + ${PENDING_SESSION_TTL}, now())
-     on conflict (session_id) do nothing`,
-    [sessionId],
+export async function ensurePendingCliAuthSession(input: {
+  sessionId: string;
+  verificationCode: string;
+  pollToken: string;
+}): Promise<void> {
+  const result = await dbQuery(
+    `insert into cli_auth_sessions
+       (session_id, status, verification_code_hash, poll_token_hash, expires_at, updated_at)
+     values ($1, 'pending', $2, $3, now() + ${PENDING_SESSION_TTL}, now())
+     on conflict (session_id) do update
+     set updated_at = now()
+     where cli_auth_sessions.status = 'pending'
+       and cli_auth_sessions.verification_code_hash = excluded.verification_code_hash
+       and cli_auth_sessions.poll_token_hash = excluded.poll_token_hash
+     returning session_id`,
+    [
+      input.sessionId,
+      hashCliAuthSecret(input.verificationCode),
+      hashCliAuthSecret(input.pollToken),
+    ],
   );
-  const session = await getCliAuthSession(sessionId);
-  if (!session) throw new Error('Failed to create auth session');
-  return session;
+  if (!result.rows[0]) throw new Error('CLI auth session already exists');
+}
+
+export async function verifyCliAuthSessionCode(
+  sessionId: string,
+  verificationCode: string,
+): Promise<boolean> {
+  const result = await dbQuery<{ verified: boolean }>(
+    `update cli_auth_sessions
+     set verification_attempts = verification_attempts + 1,
+         browser_verified_at = case
+           when verification_code_hash = $2 then now()
+           else browser_verified_at
+         end,
+         updated_at = now()
+     where session_id = $1
+       and status = 'pending'
+       and expires_at > now()
+       and browser_verified_at is null
+       and verification_attempts < 5
+     returning browser_verified_at is not null as verified`,
+    [sessionId, hashCliAuthSecret(verificationCode)],
+  );
+  return result.rows[0]?.verified ?? false;
 }
 
 export async function markCliAuthSessionAuthorized(input: {

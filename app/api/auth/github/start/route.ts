@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildGitHubAuthorizeUrl } from '@/lib/github-oauth';
 import { createOAuthState } from '@/lib/auth-token';
-import { ensureAuthSchema, ensurePendingCliAuthSession } from '@/lib/auth-db';
+import { ensureAuthSchema } from '@/lib/auth-db';
 import { isDatabaseConfigured } from '@/lib/db';
 
-// GET /api/auth/github/start?intent=cli&sessionId=xxx
-// or  /api/auth/github/start?intent=upgrade&plan=pro
+// GET /api/auth/github/start?intent=upgrade&plan=pro
 // or  /api/auth/github/start?intent=invite&token=xxx&teamId=xxx
 // Redirects user to GitHub OAuth
 export async function GET(request: NextRequest) {
@@ -17,21 +16,14 @@ export async function GET(request: NextRequest) {
     await ensureAuthSchema();
 
     const { searchParams } = new URL(request.url);
-    const intent = searchParams.get('intent') as 'cli' | 'upgrade' | 'invite' | null;
+    const intent = searchParams.get('intent');
     const sessionId = searchParams.get('sessionId') ?? undefined;
     const plan = searchParams.get('plan') ?? undefined;
     const inviteToken = searchParams.get('token') ?? undefined;
     const teamId = searchParams.get('teamId') ?? undefined;
 
-    if (!intent || (intent !== 'cli' && intent !== 'upgrade' && intent !== 'invite')) {
+    if (intent !== 'upgrade' && intent !== 'invite') {
       return NextResponse.json({ error: "Missing or invalid intent" }, { status: 400 });
-    }
-
-    if (intent === 'cli') {
-      if (!sessionId) {
-        return NextResponse.json({ error: "Missing sessionId for CLI login" }, { status: 400 });
-      }
-      await ensurePendingCliAuthSession(sessionId);
     }
 
     if (intent === 'invite') {

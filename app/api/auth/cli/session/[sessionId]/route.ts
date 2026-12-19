@@ -18,15 +18,16 @@ export async function GET(
 
   try {
     const { sessionId } = await params;
+    const pollToken = request.headers.get('x-cxgrd-cli-poll-token');
 
-    if (!sessionId) {
-      return NextResponse.json({ error: "Missing sessionId" }, { status: 400 });
+    if (!pollToken || pollToken.length < 32 || pollToken.length > 128) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const session = await getCliAuthSession(sessionId);
+    const session = await getCliAuthSession(sessionId, pollToken);
 
     if (!session) {
-      return NextResponse.json({ error: "Session not found" }, { status: 404 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (session.expiresAt < new Date()) {
@@ -48,14 +49,17 @@ export async function GET(
     // in cli_auth_sessions, only in the token itself
     const claims = session.token ? verifyAuthToken(session.token) : null;
 
-    return NextResponse.json({
-      token:    session.token,
-      plan:     session.plan,
-      email:    session.email,
-      // Include team context so CLI writes correct role to auth.json
-      org_id:   claims?.team_id   ?? null,
-      role:     claims?.team_role ?? null,
-    });
+    return NextResponse.json(
+      {
+        token:    session.token,
+        plan:     session.plan,
+        email:    session.email,
+        // Include team context so CLI writes correct role to auth.json
+        org_id:   claims?.team_id   ?? null,
+        role:     claims?.team_role ?? null,
+      },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
 
   } catch (error) {
     console.error('CLI session poll error:', error);
