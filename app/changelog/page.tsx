@@ -38,6 +38,8 @@ const releases = [
     badgeColor: "emerald",
     changes: [
       { type: "fixed", text: "Made postCiCheckResult an awaited request with timeout and idempotency" },
+      { type: "fixed", text: "made getMergePolicyByRepo obsolete and associated installationId and teamId"}
+      
     ],
   },
   {
