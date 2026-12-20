@@ -77,13 +77,12 @@ export async function POST(
       return NextResponse.json({ error: 'email is required' }, { status: 400 });
     }
 
+    if (requester.role !== 'owner' && body.role !== undefined) {
+      return NextResponse.json({ error: 'Only the team owner can assign roles' }, { status: 403 });
+    }
+
     const role: OrgRole =
       body.role === 'owner' || body.role === 'admin' ? body.role : 'dev';
-
-    // Only owner can promote to admin
-    if (role === 'admin' && requester.role !== 'owner') {
-      return NextResponse.json({ error: 'Only the team owner can assign admin role' }, { status: 403 });
-    }
 
     await inviteTeamMember({ teamId, invitedEmail: body.email, role });
 
