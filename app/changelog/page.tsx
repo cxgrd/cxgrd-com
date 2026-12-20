@@ -32,10 +32,20 @@ function renderRichText(text: string) {
 
 const releases = [
   {
-    version: "v1.2.0",
-    date: "December 18, 2026",
+    version: "v1.2.1",
+    date: "December 20, 2026",
     badge: "latest",
     badgeColor: "emerald",
+    changes: [
+      { type: "fixed", text: "Only owner can assign roles now" },
+      { type: "new", text: "Added CLI poll token for auth login flow" },
+    ],
+  },
+  {
+    version: "v1.2.0",
+    date: "December 18, 2026",
+    badge: null,
+    badgeColor: null,
     changes: [
       { type: "fixed", text: "Made postCiCheckResult an awaited request with timeout and idempotency" },
       { type: "fixed", text: "made getMergePolicyByRepo obsolete and associated installationId and teamId"}
