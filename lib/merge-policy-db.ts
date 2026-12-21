@@ -129,22 +129,87 @@ export async function ensureInstallationsTable(): Promise<void> {
   `);
 }
 
+export async function ensureGitHubInstallationStatesTable(): Promise<void> {
+  await dbQuery(`
+    create table if not exists github_installation_states (
+      nonce text primary key,
+      team_id uuid not null references teams(id) on delete cascade,
+      account_id uuid not null references individual_accounts(id) on delete cascade,
+      expires_at timestamptz not null,
+      created_at timestamptz not null default now()
+    );
+  `);
+  await dbQuery(
+    `create index if not exists github_installation_states_expiry_idx on github_installation_states (expires_at);`,
+  );
+}
+
+export async function createGitHubInstallationStateRecord(input: {
+  nonce: string;
+  teamId: string;
+  accountId: string;
+  expiresAt: Date;
+}): Promise<void> {
+  await dbQuery(`delete from github_installation_states where expires_at <= now()`);
+  await dbQuery(
+    `insert into github_installation_states (nonce, team_id, account_id, expires_at)
+     values ($1, $2, $3, $4)`,
+    [input.nonce, input.teamId, input.accountId, input.expiresAt],
+  );
+}
+
+export async function consumeGitHubInstallationState(input: {
+  nonce: string;
+  teamId: string;
+  accountId: string;
+}): Promise<boolean> {
+  const result = await dbQuery(
+    `delete from github_installation_states
+     where nonce = $1 and team_id = $2 and account_id = $3 and expires_at > now()
+     returning nonce`,
+    [input.nonce, input.teamId, input.accountId],
+  );
+  return result.rows.length === 1;
+}
+
 export async function upsertInstallation(input: {
   installationId: number;
   accountLogin: string;
   accountType: string;
-  repoFullNames: string[];
+  repoFullNames?: string[];
 }): Promise<void> {
   await dbQuery(
     `insert into github_installations
        (installation_id, account_login, account_type, repo_full_names)
-     values ($1, $2, $3, $4)
+     values ($1, $2, $3, coalesce($4::text[], '{}'::text[]))
      on conflict (installation_id) do update
      set account_login   = excluded.account_login,
-         repo_full_names = excluded.repo_full_names,
+         repo_full_names = case
+           when $4::text[] is null then github_installations.repo_full_names
+           else excluded.repo_full_names
+         end,
          updated_at      = now()`,
-    [input.installationId, input.accountLogin, input.accountType, `{${input.repoFullNames.join(',')}}`],
+    [
+      input.installationId,
+      input.accountLogin,
+      input.accountType,
+      input.repoFullNames ? `{${input.repoFullNames.join(',')}}` : null,
+    ],
   );
+}
+
+export async function linkInstallationToTeam(input: {
+  installationId: number;
+  teamId: string;
+}): Promise<boolean> {
+  const result = await dbQuery(
+    `update github_installations
+     set team_id = $1, updated_at = now()
+     where installation_id = $2 and (team_id is null or team_id = $1)
+     returning installation_id`,
+    [input.teamId, input.installationId],
+  );
+  return result.rows.length === 1;
 }
 
 export async function getInstallationTeamId(installationId: number): Promise<string | null> {
