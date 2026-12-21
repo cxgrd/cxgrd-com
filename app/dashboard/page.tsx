@@ -668,11 +668,9 @@ export default function DashboardPage() {
         </div>
         {loaded && <LiveDot active={realtimeOn} />}
 
-        {githubInstalled === false && (
+        {githubInstalled === false && role !== 'dev' && (
           <a
-            href="https://github.com/apps/CXGRD/installations/new"
-            target="_blank"
-            rel="noopener noreferrer"
+            href={`/api/teams/${teamId}/github-installation/start`}
             style={{
               background: 'linear-gradient(135deg,#3b82f6,#6366f1)',
             borderRadius: '6px', padding: '8px 16px',
@@ -847,7 +845,6 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
-
           {/* CI Setup */}
           <div style={{ marginTop: '24px', padding: '16px', background: '#0f172a', borderRadius: '8px', border: '1px solid #1e293b' }}>
             <div style={{ fontSize: '13px', fontWeight: 600, color: '#94a3b8', marginBottom: '12px' }}>CI SETUP</div>
