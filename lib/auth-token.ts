@@ -29,6 +29,14 @@ export interface OAuthStatePayload {
   exp: number;
 }
 
+export interface GitHubInstallationStatePayload {
+  teamId: string;
+  accountId: string;
+  nonce: string;
+  iat: number;
+  exp: number;
+}
+
 function getTokenSecret(): string {
   return process.env.CXGRD_AUTH_TOKEN_SECRET || '';
 }
@@ -196,4 +204,52 @@ export function verifyOAuthState(stateToken: string): OAuthStatePayload | null {
   } catch {
     return null;
   }
+}
+
+export function createGitHubInstallationState(
+  teamId: string,
+  accountId: string,
+): GitHubInstallationStatePayload & { token: string } {
+  const now = Math.floor(Date.now() / 1000);
+  const payload: GitHubInstallationStatePayload = {
+    teamId,
+    accountId,
+    nonce: randomBytes(16).toString('hex'),
+    iat: now,
+    exp: now + 600,
+  };
+  return {
+    ...payload,
+    token: encodeToken(payload as unknown as Record<string, unknown>),
+  };
+}
+
+export function verifyGitHubInstallationState(
+  stateToken: string,
+): GitHubInstallationStatePayload | null {
+  const decoded = decodeAndVerify(stateToken);
+  if (
+    !decoded ||
+    typeof decoded.teamId !== 'string' ||
+    typeof decoded.accountId !== 'string' ||
+    typeof decoded.nonce !== 'string' ||
+    !/^[a-f0-9]{32}$/.test(decoded.nonce) ||
+    typeof decoded.iat !== 'number' ||
+    typeof decoded.exp !== 'number'
+  ) {
+    return null;
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (decoded.iat > now || decoded.exp <= now || decoded.exp <= decoded.iat || decoded.exp - decoded.iat > 600) {
+    return null;
+  }
+
+  return {
+    teamId: decoded.teamId,
+    accountId: decoded.accountId,
+    nonce: decoded.nonce,
+    iat: decoded.iat,
+    exp: decoded.exp,
+  };
 }
