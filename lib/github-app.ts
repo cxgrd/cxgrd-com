@@ -57,6 +57,30 @@ export async function getInstallationToken(installationId: number): Promise<stri
   return data.token;
 }
 
+export async function getInstallationAccount(
+  installationId: number,
+): Promise<{ login: string; type: string }> {
+  const jwt = signAppJwt();
+  const res = await fetch(`https://api.github.com/app/installations/${installationId}`, {
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+  });
+
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Failed to get GitHub installation (${res.status}): ${body}`);
+  }
+
+  const data = await res.json() as { account?: { login?: unknown; type?: unknown } };
+  if (typeof data.account?.login !== 'string' || typeof data.account.type !== 'string') {
+    throw new Error(`GitHub installation ${installationId} has no valid account`);
+  }
+  return { login: data.account.login, type: data.account.type };
+}
+
 // ─── Commit status ────────────────────────────────────────────────────────────
 
 export type CommitStatusState = 'pending' | 'success' | 'failure' | 'error';
