@@ -32,10 +32,21 @@ function renderRichText(text: string) {
 
 const releases = [
   {
-    version: "v1.2.1",
-    date: "December 20, 2026",
+    version: "v1.2.2",
+    date: "December 21, 2026",
     badge: "latest",
     badgeColor: "emerald",
+    changes: [
+      { type: "fixed", text: "Another possible cannonical URL issue in schemas" },
+      { type: "improved", text: "Replaced static dashboard with authenticated endpoint" },
+      { type: "new", text: "Added setup callback to verify state and current membership" }
+    ],
+  },
+  {
+    version: "v1.2.1",
+    date: "December 20, 2026",
+    badge: null,
+    badgeColor: null,
     changes: [
       { type: "fixed", text: "Only owner can assign roles now" },
       { type: "new", text: "Added CLI poll token for auth login flow" },
