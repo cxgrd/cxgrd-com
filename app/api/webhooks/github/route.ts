@@ -49,22 +49,6 @@ export async function POST(request: NextRequest) {
       repoFullNames:  repos,
     });
 
-    // TODO : If a team admin or dev installs the app under their own GitHub login (not the owner's), this lookup will still fail to find a team. That's an edge case to handle later
-
-    const team = await dbQuery(
-      `select t.id from teams t
-      join individual_accounts a on a.id = t.owner_id
-      where a.github_login = $1
-      limit 1`,
-      [installation.account.login]
-    );
-    if (team.rows[0]) {
-      await dbQuery(
-        `update github_installations set team_id = $1 where installation_id = $2`,
-        [team.rows[0].id, installation.id]
-      );
-    }
-
     return NextResponse.json({ ok: true, result: 'installation_saved' });
   }
 
