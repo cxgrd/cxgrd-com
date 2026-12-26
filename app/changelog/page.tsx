@@ -32,10 +32,28 @@ function renderRichText(text: string) {
 
 const releases = [
   {
-    version: "v1.2.2",
-    date: "December 21, 2026",
+    version: "v1.3.1",
+    date: "December 26, 2026",
     badge: "latest",
     badgeColor: "emerald",
+    changes: [
+      { type: "fixed", text: "Fixed blast radius analysis result for transitive dependencies" }
+    ],
+  },
+  {
+    version: "v1.3.0",
+    date: "December 25, 2026",
+    badge: null,
+    badgeColor: null,
+    changes: [
+      { type: "new", text: "Extended compiler check support to javascript and java " }
+    ],
+  },
+  {
+    version: "v1.2.2",
+    date: "December 21, 2026",
+    badge: null,
+    badgeColor: null,
     changes: [
       { type: "fixed", text: "Another possible cannonical URL issue in schemas" },
       { type: "improved", text: "Replaced static dashboard with authenticated endpoint" },
